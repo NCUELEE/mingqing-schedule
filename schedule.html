@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <title>明清歷史地理專題 - 導讀排程</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+    th { background: #f4f4f4; }
+    .calendar { margin-top: 40px; }
+    .week { margin-bottom: 20px; }
+    .person-check { margin-top: 20px; font-weight: bold; }
+    .red { color: red; }
+    .green { color: green; }
+    .orange { color: orange; }
+  </style>
+</head>
+<body>
+  <h1>明清歷史地理專題 - 導讀排程</h1>
+  <p>課程期間：2025/10/16 - 2025/12/31<br>
+     每週四 13:00 - 16:00<br>
+     修課人數：6人，每人需導讀2篇論文</p>
+
+  <table id="inputTable">
+    <thead>
+      <tr>
+        <th>學號</th>
+        <th>姓名</th>
+        <th>導讀論文名稱</th>
+        <th>論文總頁數</th>
+        <th>導讀日期</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td></tr>
+      <tr><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td></tr>
+      <tr><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td></tr>
+      <tr><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td></tr>
+      <tr><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td></tr>
+      <tr><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td></tr>
+    </tbody>
+  </table>
+
+  <button onclick="generateCalendar()">產生日曆</button>
+  <button onclick="downloadICS()">下載 ICS 檔 (匯入日曆)</button>
+
+  <div id="personCheck" class="person-check"></div>
+  <div id="calendar" class="calendar"></div>
+
+  <script>
+    function generateCalendar() {
+      const table = document.getElementById("inputTable").getElementsByTagName("tbody")[0];
+      const rows = table.getElementsByTagName("tr");
+      const calendarDiv = document.getElementById("calendar");
+      calendarDiv.innerHTML = "<h2>日曆排程</h2>";
+
+      let schedule = {};
+      let personCount = {};
+
+      for (let row of rows) {
+        const cells = row.getElementsByTagName("td");
+        if (!cells[1].innerText.trim()) continue;
+        const studentId = cells[0].innerText.trim();
+        const name = cells[1].innerText.trim();
+        const paper = cells[2].innerText.trim();
+        const pages = cells[3].innerText.trim();
+        const date = cells[4].innerText.trim();
+
+        if (!schedule[date]) schedule[date] = [];
+        schedule[date].push({ studentId, name, paper, pages });
+
+        if (!personCount[name]) personCount[name] = 0;
+        personCount[name]++;
+      }
+
+      for (let date in schedule) {
+        const weekDiv = document.createElement("div");
+        weekDiv.className = "week";
+        let html = `<h3>${date}</h3><ul>`;
+        schedule[date].forEach(item => {
+          html += `<li>${item.name} (${item.studentId}) - ${item.paper} (${item.pages}頁)</li>`;
+        });
+        html += "</ul>";
+        weekDiv.innerHTML = html;
+        calendarDiv.appendChild(weekDiv);
+      }
+
+      // 更新檢查結果
+      const personCheckDiv = document.getElementById("personCheck");
+      personCheckDiv.innerHTML = "<h2>導讀篇數檢查</h2>";
+      for (let person in personCount) {
+        let colorClass = "";
+        if (personCount[person] < 2) colorClass = "red";
+        else if (personCount[person] === 2) colorClass = "green";
+        else colorClass = "orange";
+        personCheckDiv.innerHTML += `<div class="${colorClass}">${person}: ${personCount[person]} 篇</div>`;
+      }
+    }
+
+    function downloadICS() {
+      const table = document.getElementById("inputTable").getElementsByTagName("tbody")[0];
+      const rows = table.getElementsByTagName("tr");
+
+      let icsContent = "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//明清歷史地理專題//排程//ZH\n";
+
+      for (let row of rows) {
+        const cells = row.getElementsByTagName("td");
+        if (!cells[1].innerText.trim()) continue;
+        const name = cells[1].innerText.trim();
+        const paper = cells[2].innerText.trim();
+        const date = cells[4].innerText.trim();
+        if (!date) continue;
+
+        const start = new Date(date + " 13:00");
+        const end = new Date(date + " 16:00");
+
+        function formatDate(d) {
+          return d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+        }
+
+        icsContent += "BEGIN:VEVENT\n";
+        icsContent += "SUMMARY:" + name + " 導讀 - " + paper + "\n";
+        icsContent += "DTSTART:" + formatDate(start) + "\n";
+        icsContent += "DTEND:" + formatDate(end) + "\n";
+        icsContent += "END:VEVENT\n";
+      }
+
+      icsContent += "END:VCALENDAR";
+
+      const blob = new Blob([icsContent], { type: "text/calendar" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "schedule.ics";
+      link.click();
+    }
+  </script>
+</body>
+</html>
